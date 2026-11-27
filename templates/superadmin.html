@@ -638,17 +638,22 @@
                 <div style="display: flex; gap: 12px; align-items: center;"><i class="bi bi-shield-check"></i> Auditar Solicitudes</div>
                 <span id="badge-anulaciones" class="nav-badge" style="display: none;">0</span>
             </div>
+            <div class="nav-item" onclick="switchView('busqueda', this)"><i class="bi bi-search"></i> Búsqueda Global</div>
+            <div class="nav-item" onclick="switchView('ajustes', this)"><i class="bi bi-clipboard-check"></i> Ajustes por conteo</div>
+            <div class="nav-item" onclick="switchView('conciliacion', this)"><i class="bi bi-list-check"></i> Conciliación</div>
+            <div class="nav-item" onclick="switchView('monitoreo', this)"><i class="bi bi-activity"></i> Monitoreo operativo</div>
             <div class="nav-item" onclick="switchView('stock', this)"><i class="bi bi-bar-chart"></i> Stock Consolidado</div>
             <div class="nav-item" onclick="switchView('reportes', this);"><i class="bi bi-file-earmark-spreadsheet"></i> Reporte Global Entregas</div>
 
             <p class="menu-section-title">Administración</p>
+            <div class="nav-item" onclick="switchView('catalogo', this)"><i class="bi bi-tags"></i> Catálogo de Productos</div>
             <div class="nav-item" onclick="switchView('sucursales', this)"><i class="bi bi-building"></i> Sucursales y Accesos</div>
 
             <p class="menu-section-title">Opciones</p>
             <div class="nav-item" id="themeToggle">
                 <i class="bi bi-sun" id="themeIcon"></i> <span id="themeText">Modo Claro</span>
             </div>
-            <div class="nav-item" style="color: var(--danger); background: transparent;" onclick="localStorage.clear(); window.location.href='/'">
+            <div class="nav-item" style="color: var(--danger); background: transparent;" onclick="cerrarSesion()">
                 <i class="bi bi-door-open"></i> Cerrar Sesión
             </div>
         </div>
@@ -667,6 +672,16 @@
         </div>
 
         <div id="view-home" class="view-panel active">
+            <section id="notificacionesPanel" class="card" hidden>
+                <p class="card-title"><i class="bi bi-bell"></i> Notificaciones</p>
+                <p id="notificacionesEstado" class="card-subtitle" aria-live="polite"></p>
+                <ul id="notificacionesLista" style="list-style:none;"></ul>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                    <button type="button" class="btn-action btn-outline" id="notificacionesActualizar">Actualizar</button>
+                    <button type="button" class="btn-action btn-outline" id="notificacionesAnterior">Anterior</button>
+                    <button type="button" class="btn-action btn-outline" id="notificacionesSiguiente">Siguiente</button>
+                </div>
+            </section>
             <div class="kpi-container">
                 <div class="card kpi-card">
                     <div class="kpi-icon"><i class="bi bi-building"></i></div>
@@ -704,12 +719,51 @@
 
             <div class="card" style="border-top: 4px solid var(--danger); margin-top:20px;">
                 <p class="card-title" style="color:var(--danger)"><i class="bi bi-exclamation-octagon"></i> Alertas de Stock Bajo (Global)</p>
-                <p class="card-subtitle">Productos con 3 unidades o menos, en cualquier sede.</p>
+                <p class="card-subtitle">Se muestran las prendas en o bajo el umbral configurado para cada sucursal, producto y talla.</p>
                 <div class="table-responsive">
                     <table>
-                        <thead><tr><th>Sede</th><th>Producto</th><th>Talla</th><th>Stock Actual</th></tr></thead>
-                        <tbody id="alertaStockGlobalBody"><tr><td colspan="4" style="text-align:center; color:var(--text-muted)">Cargando métricas...</td></tr></tbody>
+                        <thead><tr><th>Sede</th><th>Producto</th><th>Talla</th><th>Stock Actual</th><th>Umbral</th></tr></thead>
+                        <tbody id="alertaStockGlobalBody"><tr><td colspan="5" style="text-align:center; color:var(--text-muted)">Cargando métricas...</td></tr></tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-busqueda" class="view-panel">
+            <div class="card">
+                <p class="card-title"><i class="bi bi-search"></i> Búsqueda global de registros</p>
+                <p class="card-subtitle">Busca colaboradores, facturas, entregas, salidas, anulaciones y traspasos en todas las sucursales.</p>
+                <div class="form-row">
+                    <div class="input-box" style="flex:2; min-width:220px;">
+                        <label for="busquedaGlobalTermino">Texto, RUT, folio o ID</label>
+                        <input type="search" id="busquedaGlobalTermino" maxlength="100" placeholder="Ej: nombre, RUT, proveedor, motivo o folio" onkeydown="if(event.key === 'Enter') buscarGlobal(true)">
+                    </div>
+                    <div class="input-box">
+                        <label for="busquedaGlobalTipo">Tipo de registro</label>
+                        <select id="busquedaGlobalTipo" onchange="buscarGlobal(true)">
+                            <option value="todos">Todos</option>
+                            <option value="colaboradores">Colaboradores</option>
+                            <option value="facturas">Facturas</option>
+                            <option value="entregas">Entregas</option>
+                            <option value="salidas">Mermas y devoluciones</option>
+                            <option value="anulaciones">Anulaciones</option>
+                            <option value="traspasos">Traspasos</option>
+                        </select>
+                    </div>
+                    <button class="btn-action" onclick="buscarGlobal(true)"><i class="bi bi-search"></i> Buscar</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>Tipo</th><th>ID</th><th>Fecha</th><th>Registro</th><th>Detalle</th><th>Estado</th><th>Sucursal</th></tr></thead>
+                        <tbody id="busquedaGlobalBody"><tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Ingresa al menos 2 caracteres para comenzar.</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="pagination-container">
+                    <div class="pagination-info" id="busquedaGlobalInfo">Sin búsqueda</div>
+                    <div class="pagination">
+                        <button id="busquedaGlobalAnterior" onclick="cambiarPaginaBusqueda(-1)" disabled>‹</button>
+                        <button id="busquedaGlobalSiguiente" onclick="cambiarPaginaBusqueda(1)" disabled>›</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -748,10 +802,74 @@
             </div>
         </div>
 
+        <div id="view-catalogo" class="view-panel">
+            <div class="card">
+                <p class="card-title">➕ <span id="catalogoFormTitle">Agregar prenda al catálogo</span></p>
+                <p class="card-subtitle">Cada combinación de prenda y talla se registra como un producto. Si ya tiene inventario o historial, sus datos no se pueden editar; puedes desactivarlo y crear otro.</p>
+                <form id="productoCatalogoForm" class="form-row">
+                    <input type="hidden" id="catalogoProductoId">
+                    <div class="input-box"><label for="catalogoNombre">Nombre de la prenda</label><input id="catalogoNombre" type="text" required></div>
+                    <div class="input-box"><label for="catalogoCategoria">Categoría</label><input id="catalogoCategoria" type="text" list="catalogoCategorias" required><datalist id="catalogoCategorias"></datalist></div>
+                    <div class="input-box">
+                        <label for="catalogoTipo">Tipo de prenda</label>
+                        <select id="catalogoTipo" required>
+                            <option value="Superior">Superior</option>
+                            <option value="Inferior">Inferior</option>
+                            <option value="Calzado">Calzado</option>
+                            <option value="Accesorio">Accesorio</option>
+                        </select>
+                    </div>
+                    <div class="input-box"><label for="catalogoTalla">Talla</label><input id="catalogoTalla" type="text" required></div>
+                    <div class="input-box"><label for="catalogoPrecio">Precio unitario</label><input id="catalogoPrecio" type="number" min="0" step="0.01" required></div>
+                    <label class="input-box" style="flex-direction:row; align-items:center; gap:8px; min-height:42px;">
+                        <input id="catalogoVariacionGenero" type="checkbox" style="width:auto;">
+                        <span>Varía por género</span>
+                    </label>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button id="catalogoGuardarBtn" type="submit" class="btn-action">Guardar prenda</button>
+                        <button type="button" class="btn-action btn-outline" onclick="limpiarProductoCatalogoForm()">Cancelar edición</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <p class="card-title">Prendas registradas</p>
+                <p class="card-subtitle">Las prendas inactivas se conservan para consultar el historial y pueden reactivarse.</p>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Prenda</th><th>Categoría</th><th>Tipo</th><th>Talla</th><th>Precio</th><th>Género</th><th>Estado</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="catalogoProductosTableBody">
+                            <tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Cargando catálogo...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- ========================================== -->
         <!-- VISTA: STOCK CONSOLIDADO (MEJORADA)       -->
         <!-- ========================================== -->
         <div id="view-stock" class="view-panel">
+            <div class="card">
+                <div class="card-title">
+                    <span>Resumen económico de todas las sucursales</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn-action btn-outline" id="btnActualizarResumenEconomico" onclick="cargarResumenEconomico()">Actualizar</button>
+                        <button class="btn-action btn-csv" id="btnDescargarResumenEconomico" onclick="descargarResumenEconomico()" disabled>Descargar CSV</button>
+                    </div>
+                </div>
+                <p class="card-subtitle">Stock disponible × precio actual del catálogo. Facturas: monto impreso con IVA de registros no anulados, de todo el historial; puede incluir conceptos distintos de prendas. No representa pagos ni ganancias.</p>
+                <p class="card-subtitle">Los filtros de la tabla inferior no afectan este resumen. Stock y facturas se consultan por separado y pueden cambiar durante la lectura.</p>
+                <p id="estadoResumenEconomico" role="status">Cargando resumen...</p>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>Sucursal</th><th>Valor stock estimado</th><th>Unidades</th><th>Monto facturas conocido</th><th>Con monto</th><th>Sin monto</th><th>Anuladas excluidas</th><th>Stock con precio $0</th></tr></thead>
+                        <tbody id="tablaResumenEconomico"></tbody>
+                    </table>
+                </div>
+            </div>
             <!-- DIMENSION TABS -->
             <div class="dimension-tabs">
                 <button class="dimension-tab active" data-dimension="inventario" onclick="cambiarDimensionStockSuper('inventario')">
@@ -869,6 +987,86 @@
             </div>
         </div>
 
+        <div id="view-monitoreo" class="view-panel">
+            <div class="card">
+                <p class="card-title">Monitoreo operativo</p>
+                <p class="card-subtitle">Solo muestra datos de esta instancia y proyecto. No genera avisos externos ni detecta si la aplicación está caída. Los intentos pueden incluir reintentos; no se registran datos de personas ni detalles de solicitudes.</p>
+                <p id="monitoreoRegistro">Cargando registro operativo...</p>
+                <p id="monitoreoStorage">Comprobando lectura de Storage...</p>
+                <p id="monitoreoRespaldo">Cargando declaración de respaldo...</p>
+                <p id="monitoreoFallos">Cargando operaciones...</p>
+                <p class="card-subtitle">La declaración es manual; la aplicación no comprueba el archivo ni su restauración. Se avisa si la fecha declarada de creación supera 7 días.</p>
+                <div class="form-row">
+                    <div class="input-box"><label for="monitoreoFechaRespaldo">Fecha y hora de creación del respaldo verificado</label><input id="monitoreoFechaRespaldo" type="datetime-local"></div>
+                    <button class="btn-action" onclick="declararRespaldoVerificado()">Registrar verificación manual</button>
+                    <button class="btn-action" onclick="cargarMonitoreo()">Actualizar</button>
+                </div>
+                <p class="card-title">Intentos de operaciones críticas en las últimas 24 horas</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Operación</th><th>Resultado</th><th>Intentos</th></tr></thead>
+                    <tbody id="monitoreoEventos"></tbody>
+                </table></div>
+                <p class="card-title">Correos de entregas pendientes</p>
+                <p class="card-subtitle">Los casos sin destinatario o con resultado incierto requieren revisión. Los correos se procesan por un servicio separado; la captura está desactivada hasta habilitarla explícitamente.</p>
+                <p id="correoColaEstado">Cargando cola...</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Entrega</th><th>Destinatario</th><th>Estado</th><th>Intentos</th><th>Actualización</th><th>Acciones</th></tr></thead>
+                    <tbody id="correoColaBody"></tbody>
+                </table></div>
+                <button class="btn-action" id="correoColaAnterior" onclick="cambiarPaginaColaCorreo(-1)" disabled>Anterior</button>
+                <button class="btn-action" id="correoColaSiguiente" onclick="cambiarPaginaColaCorreo(1)" disabled>Siguiente</button>
+                <p class="card-title">Correos de mermas y devoluciones pendientes</p>
+                <p class="card-subtitle">Incluye mermas, extravíos y devoluciones; los destinatarios ausentes o resultados inciertos requieren revisión manual. La captura permanece desactivada hasta habilitarla explícitamente.</p>
+                <p id="correoSalidasEstado">Cargando cola...</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Movimiento</th><th>Destinatario</th><th>Estado</th><th>Intentos</th><th>Actualización</th><th>Acciones</th></tr></thead>
+                    <tbody id="correoSalidasBody"></tbody>
+                </table></div>
+                <button class="btn-action" id="correoSalidasAnterior" onclick="cambiarPaginaColaSalidas(-1)" disabled>Anterior</button>
+                <button class="btn-action" id="correoSalidasSiguiente" onclick="cambiarPaginaColaSalidas(1)" disabled>Siguiente</button>
+                <p class="card-title">Comprobantes de factura sin confirmar</p>
+                <p class="card-subtitle">Una reserva puede estar en curso o corresponder a una subida interrumpida. No elimina archivos automáticamente.</p>
+                <p id="comprobantesEstado">Cargando comprobantes...</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Referencia</th><th>Sucursal</th><th>Inicio</th></tr></thead>
+                    <tbody id="comprobantesPendientesBody"></tbody>
+                </table></div>
+                <button class="btn-action" id="comprobantesAnterior" onclick="cambiarPaginaComprobantes(-1)" disabled>Anterior</button>
+                <button class="btn-action" id="comprobantesSiguiente" onclick="cambiarPaginaComprobantes(1)" disabled>Siguiente</button>
+            </div>
+        </div>
+        <div id="view-conciliacion" class="view-panel">
+            <div class="card" id="conteosInicialesPanel" style="display:none;">
+                <p class="card-title">Revisión de conteos iniciales</p>
+                <p class="card-subtitle">La aprobación conserva las diferencias sin modificar inventario ni dotación. Si hubo cambios desde el inicio, solicita un nuevo conteo.</p>
+                <div id="conteosInicialesLista"></div>
+                <button class="btn-action" type="button" id="conteosInicialesAnterior" disabled>Anterior</button>
+                <button class="btn-action" type="button" id="conteosInicialesSiguiente" disabled>Siguiente</button>
+            </div>
+            <div class="card">
+                <p class="card-title">Conciliación de inventario</p>
+                <p class="card-subtitle">Solo lectura. Los movimientos son registros disponibles, no un saldo calculado. El saldo posterior se consulta desde cada conteo aprobado cuando está habilitado; el historial anterior no se reconstruye.</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Sucursal</th><th>Producto</th><th>Talla</th><th>Stock actual</th><th>Dotación actual</th><th>Movimientos registrados</th><th>Estado</th></tr></thead>
+                    <tbody id="conciliacionBody"></tbody>
+                </table></div>
+                <button class="btn-action" id="conciliacionAnterior" onclick="cambiarPaginaConciliacion(-1)" disabled>Anterior</button>
+                <button class="btn-action" id="conciliacionSiguiente" onclick="cambiarPaginaConciliacion(1)" disabled>Siguiente</button>
+            </div>
+        </div>
+        <div id="view-ajustes" class="view-panel">
+            <div class="card">
+                <p class="card-title">Solicitudes de ajuste por conteo</p>
+                <p class="card-subtitle">Solo la aprobación modifica el stock. Si cambió desde el conteo, rechaza la solicitud y pide uno nuevo.</p>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Fecha</th><th>Sucursal</th><th>Prenda</th><th>Sistema</th><th>Contado</th><th>Motivo</th><th>Estado</th><th>Resolución</th><th>Acciones</th></tr></thead>
+                    <tbody id="ajustesAdminBody"></tbody>
+                </table></div>
+                <button class="btn-action" id="ajustesAdminAnterior" onclick="cambiarPaginaAjustesAdmin(-1)">Anterior</button>
+                <button class="btn-action" id="ajustesAdminSiguiente" onclick="cambiarPaginaAjustesAdmin(1)">Siguiente</button>
+            </div>
+        </div>
+
         <div id="view-anulaciones" class="view-panel">
             <div class="card">
                 <p class="card-title" style="color:var(--accent);"><i class="bi bi-shield-alert"></i> Panel de Auditoría de Solicitudes</p>
@@ -911,6 +1109,29 @@
                     </div>
                 </div>
             </div>
+            <div class="card" id="correccionesFacturasPanel" style="display:none">
+                <p class="card-title">Correcciones de facturas</p>
+                <p class="card-subtitle">Revisa los datos propuestos y el comprobante antes de resolver. La corrección no modifica stock.</p>
+                <p id="correccionesDeshabilitadas" style="display:none">Resoluciones desactivadas; el historial sigue disponible.</p>
+                <div id="correccionFormulario">
+                    <p class="card-subtitle">Solicitar corrección para una factura de tu bodega.</p>
+                    <div class="form-row">
+                        <div class="input-box"><label>Factura</label><select id="correccionFactura"></select></div>
+                        <div class="input-box"><label>Nuevo folio (opcional)</label><input id="correccionFolio" type="number" min="1" step="1"></div>
+                        <div class="input-box"><label>Nuevo RUT (opcional)</label><input id="correccionRut" type="text" maxlength="20"></div>
+                        <div class="input-box"><label>Nuevo proveedor (opcional)</label><input id="correccionProveedor" type="text" maxlength="200"></div>
+                        <div class="input-box"><label>Nuevo comprobante (opcional; máximo 10 MB)</label><input id="correccionArchivo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>
+                        <div class="input-box"><label>Motivo</label><input id="correccionMotivo" type="text" maxlength="1000"></div>
+                    </div>
+                    <button class="btn-action" type="button" id="correccionEnviar" onclick="SgiCorreccionesFacturas.solicitar()">Enviar solicitud</button>
+                </div>
+                <div class="table-responsive"><table>
+                    <thead><tr><th>Referencia</th><th>Antes → Propuesto</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="correccionesFacturasBody"></tbody>
+                </table></div>
+                <button class="btn-action" type="button" id="correccionesAnterior" onclick="SgiCorreccionesFacturas.cambiarPagina(-1)" disabled>Anterior</button>
+                <button class="btn-action" type="button" id="correccionesSiguiente" onclick="SgiCorreccionesFacturas.cambiarPagina(1)" disabled>Siguiente</button>
+            </div>
         </div>
 
         <!-- ===================================== -->
@@ -924,6 +1145,11 @@
                     <div class="input-box"><label>RUT Proveedor</label><input type="text" id="fac_rut_prov" placeholder="12.345.678-9"></div>
                     <div class="input-box"><label>Nombre Proveedor</label><input type="text" id="fac_nom_prov" placeholder="Ej: Distribuidora Central"></div>
                 </div>
+                <div id="facturaCompletaCampos" class="form-row" style="display:none; margin-bottom:16px;">
+                    <div class="input-box"><label>Fecha de emisión</label><input type="date" id="fac_fecha_emision"></div>
+                    <div class="input-box"><label>Total impreso (CLP, IVA incluido)</label><input type="number" id="fac_total_impreso" min="0" step="1"></div>
+                    <div class="input-box"><label>Comprobante PDF, JPG o PNG (máx. 10 MB)</label><input type="file" id="fac_comprobante" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>
+                </div>
                 <p class="card-title">Añadir Ítems de la Factura</p>
                 <div class="form-row">
                     <div class="input-box">
@@ -932,11 +1158,13 @@
                         <datalist id="fac_productos_list"></datalist>
                     </div>
                     <div class="input-box"><label>Cantidad</label><input type="number" id="fac_cantidad" placeholder="Cantidad"></div>
+                    <div class="input-box" id="facturaPrecioCampo" style="display:none"><label>Precio unitario CLP (IVA incluido)</label><input type="number" id="fac_precio_unitario" min="0" step="1"></div>
                     <button class="btn-action" onclick="agregarFilaFactura()"><i class="bi bi-plus-lg"></i> Añadir Fila</button>
                 </div>
                 <div class="table-responsive">
-                    <table><thead><tr><th>ID</th><th>Descripción</th><th>Talla</th><th>Cantidad</th></tr></thead><tbody id="facturaItemsBody"></tbody></table>
+                    <table><thead><tr><th>ID</th><th>Descripción</th><th>Talla</th><th>Cantidad</th><th>Precio unitario</th></tr></thead><tbody id="facturaItemsBody"></tbody></table>
                 </div>
+                <p id="fac_total_prendas" style="display:none">Total prendas: $0</p>
                 <button class="btn-action" style="width:100%; margin-top:20px;" onclick="confirmarFacturaCompleta()">💾 Confirmar e Ingresar Factura al Stock</button>
             </div>
 
@@ -948,7 +1176,7 @@
                     <div class="input-box"><label>Filtrar por Proveedor</label><input type="text" id="filtro_fac_proveedor" placeholder="Buscar proveedor..." oninput="renderHistorialFacturas()"></div>
                 </div>
                 <div class="table-responsive" id="facturasTableContainer">
-                    <table><thead><tr><th>Correlativo</th><th>Proveedor</th><th>RUT</th><th>Fecha de Ingreso</th><th>Artículos Cargados</th></tr></thead><tbody id="historialFacturasBody"></tbody></table>
+                    <table><thead><tr><th>Correlativo</th><th>Proveedor</th><th>RUT</th><th>Ingreso</th><th>Emisión</th><th>Artículos</th><th>Totales CLP</th><th>Comprobante</th><th>Auditoría</th></tr></thead><tbody id="historialFacturasBody"></tbody></table>
                     <div class="pagination-container" id="paginationFacturasAdmin">
                         <div class="pagination-info">Mostrando <strong id="facturasAdminDesde">0</strong> - <strong id="facturasAdminHasta">0</strong> de <strong id="facturasAdminTotal">0</strong> registros</div>
                         <div class="pagination" id="paginationFacturasAdminButtons"></div>
@@ -1075,6 +1303,16 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="facturaAuditOverlay" role="dialog" aria-modal="true" aria-labelledby="facturaAuditTitle">
+        <div class="modal-content" style="max-width:760px; max-height:85vh; overflow:auto;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <h3 id="facturaAuditTitle" style="font-weight:700;">Auditoría de factura</h3>
+                <button type="button" class="btn-action btn-outline" onclick="cerrarAuditoriaFactura()">Cerrar</button>
+            </div>
+            <div id="facturaAuditBody" style="display:grid; gap:12px;"></div>
+        </div>
+    </div>
+
     <script>
         // ==========================================
         // INTERCEPTOR DE FETCH: agrega el token de sesión
@@ -1082,17 +1320,134 @@
         // ==========================================
         (function () {
             const fetchOriginal = window.fetch;
+            // Claves de sesión a limpiar en logout/expiración (no tocar preferencias)
+            const AUTH_KEYS = ['access_token', 'refresh_token', 'rol', 'id_suc', 'id_usuario', 'nombre_suc'];
+            function limpiarSesionLocal() {
+                AUTH_KEYS.forEach(k => localStorage.removeItem(k));
+            }
+            // Función global para el botón "Cerrar Sesión"
+            window.cerrarSesion = async function () {
+                let falloLogout = false;
+                try {
+                    const response = await fetchOriginal('/api/logout', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                    });
+                    falloLogout = !response.ok;
+                } catch (e) {
+                    falloLogout = true;
+                }
+                limpiarSesionLocal();
+                if (falloLogout) {
+                    alert('Se cerró la sesión localmente, pero no se pudo confirmar el cierre en el servidor. El refresh token podría seguir activo.');
+                }
+                window.location.href = '/login';
+            };
+            // Guard para evitar múltiples llamadas de refresh simultáneas
+            let refreshingPromise = null;
+            let refreshFailureNotified = false;
+            let redirectingAfterAuthFailure = false;
+            function requerirNuevoLogin() {
+                if (redirectingAfterAuthFailure) return;
+                redirectingAfterAuthFailure = true;
+                limpiarSesionLocal();
+                alert('Tu sesión expiró o no es válida. Inicia sesión nuevamente.');
+                window.location.href = '/login';
+            }
+            const requiereIdempotencia = (path, method) => (
+                (method === 'POST' && [
+                    '/api/sucursal/facturas',
+                    '/api/sucursal/facturas-completas',
+                    '/api/sucursal/correcciones-facturas',
+                    '/api/superadmin/lote-transferencia'
+                ].includes(path)) ||
+                (method === 'POST' && /^\/api\/superadmin\/correcciones-facturas\/\d+\/resolver$/.test(path)) ||
+                (method === 'POST' && /^\/api\/superadmin\/conteos-iniciales\/\d+\/resolver$/.test(path)) ||
+                (method === 'PUT' && /^\/api\/superadmin\/anulaciones-solicitudes\/\d+\/resolver$/.test(path)) ||
+                (method === 'PUT' && /^\/api\/superadmin\/ajustes-inventario\/\d+\/resolver$/.test(path)) ||
+                (method === 'PUT' && /^\/api\/superadmin\/transferencia\/(stock|colaborador)\/\d+\/resolver$/.test(path))
+            );
+            const crearUuid = () => {
+                if (crypto.randomUUID) return crypto.randomUUID();
+                const bytes = crypto.getRandomValues(new Uint8Array(16));
+                bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                bytes[8] = (bytes[8] & 0x3f) | 0x80;
+                const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+                return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+            };
             window.fetch = async function (url, options = {}) {
-                const esRelativa = typeof url === 'string' && url.startsWith('/');
+                const urlAbsoluta = new URL(typeof url === 'string' ? url : url.url, window.location.href);
+                const esRelativa = urlAbsoluta.origin === window.location.origin;
+                const retryInput = url instanceof Request ? url.clone() : url;
+                let fetchOptions = { ...options };
+                let retryOptions = { ...options };
+                if (typeof ReadableStream !== 'undefined' && options.body instanceof ReadableStream) {
+                    const [bodyInicial, bodyReintento] = options.body.tee();
+                    fetchOptions.body = bodyInicial;
+                    retryOptions.body = bodyReintento;
+                }
+                const metodo = (options.method || (url instanceof Request ? url.method : 'GET')).toUpperCase();
+                const body = typeof options.body === 'string' ? options.body : '';
+                let claveCache = null;
+                let claveOperacion = null;
+                if (requiereIdempotencia(urlAbsoluta.pathname, metodo)) {
+                    const huella = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${localStorage.getItem('id_usuario') || ''}\n${metodo}\n${urlAbsoluta.pathname}\n${urlAbsoluta.search}\n${body}`));
+                    claveCache = `idempotency:${Array.from(new Uint8Array(huella), byte => byte.toString(16).padStart(2, '0')).join('')}`;
+                    claveOperacion = sessionStorage.getItem(claveCache);
+                    if (!claveOperacion) {
+                        claveOperacion = crearUuid();
+                        sessionStorage.setItem(claveCache, claveOperacion);
+                    }
+                }
+                const headers = new Headers(options.headers || (url instanceof Request ? url.headers : undefined));
                 if (esRelativa) {
                     const token = localStorage.getItem('access_token');
-                    options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+                    headers.set('Authorization', `Bearer ${token}`);
                 }
-                const response = await fetchOriginal(url, options);
-                if (esRelativa && response.status === 401) {
-                    localStorage.clear();
-                    alert('Tu sesión expiró o no es válida. Inicia sesión nuevamente.');
-                    window.location.href = '/login';
+                if (claveOperacion) headers.set('Idempotency-Key', claveOperacion);
+                fetchOptions.headers = headers;
+                const response = await fetchOriginal(url, fetchOptions);
+                if (claveCache && (response.ok || response.status < 500)) sessionStorage.removeItem(claveCache);
+                // --- Manejo de 401: intentar renovar token una sola vez ---
+                const SKIP_REFRESH = ['/api/refresh-token', '/api/login', '/api/logout'];
+                if (esRelativa && response.status === 401 && !SKIP_REFRESH.includes(urlAbsoluta.pathname)) {
+                    if (!refreshingPromise) {
+                        refreshFailureNotified = false;
+                        refreshingPromise = fetchOriginal('/api/refresh-token', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ refresh_token: localStorage.getItem('refresh_token') })
+                        }).then(async r => {
+                            if (r.ok) {
+                                const data = await r.json();
+                                if (!data.access_token || !data.refresh_token) {
+                                    return { kind: 'temporary' };
+                                }
+                                localStorage.setItem('access_token', data.access_token);
+                                localStorage.setItem('refresh_token', data.refresh_token);
+                                return { kind: 'success', token: data.access_token };
+                            }
+                            return { kind: r.status === 401 || r.status === 422 ? 'invalid' : 'temporary' };
+                        }).catch(() => ({ kind: 'temporary' })).finally(() => { refreshingPromise = null; });
+                    }
+                    const refreshResult = await refreshingPromise;
+                    if (refreshResult.kind === 'success') {
+                        // Reintentar la solicitud original con el token nuevo (una sola vez)
+                        const retryHeaders = new Headers(retryOptions.headers || (retryInput instanceof Request ? retryInput.headers : undefined));
+                        retryHeaders.set('Authorization', `Bearer ${refreshResult.token}`);
+                        if (claveOperacion) retryHeaders.set('Idempotency-Key', claveOperacion);
+                        retryOptions.headers = retryHeaders;
+                        const retryResponse = await fetchOriginal(retryInput, retryOptions);
+                        if (retryResponse.status === 401) requerirNuevoLogin();
+                        return retryResponse;
+                    } else if (refreshResult.kind === 'invalid') {
+                        requerirNuevoLogin();
+                    } else {
+                        if (!refreshFailureNotified) {
+                            refreshFailureNotified = true;
+                            alert('No se pudo renovar la sesión por un problema temporal. Intenta de nuevo en unos segundos.');
+                        }
+                    }
                 }
                 return response;
             };
@@ -1111,6 +1466,8 @@
         let auditoriaCacheGlobal = [];
         let cacheReporteGlobal = [];
         let sucursalesCache = [];
+        let productosCatalogoAdminCache = [];
+        let productoCatalogoEditandoId = null;
         let globalChartInstance = null;
         let filterCollapsed = false;
         if (localStorage.getItem('rol') !== 'admin') {
@@ -1327,19 +1684,26 @@
 
             const titleObj = {
                 'home': ['Resumen Ejecutivo', 'Panorama global de la operación: sedes, tickets pendientes y distribución.'],
+                'busqueda': ['🔎 Búsqueda Global', 'Localiza registros en todas las sucursales.'],
                 'sucursales': ['🏢 Gestión de Sedes Corporativas', 'Administra las ubicaciones y sus cuentas de inicio de sesión.'],
                 'stock': ['📊 Stock Global Consolidado', 'Visión de inventario de todas las sucursales.'],
                 'facturas': ['📜 Registro e Ingreso de Facturas', 'Ingresa las compras de la bodega central de Superadmin.'],
                 'distribucion': ['🚚 Transferencias / Distribución', 'Distribuye indumentaria de la bodega central a uno o varios cines.'],
                 'anulaciones': ['🛡️ Panel de Control y Auditoría', 'Autoriza o rechaza solicitudes enviadas por los cines.'],
+                'ajustes': ['Ajustes por conteo', 'Revisa solicitudes de corrección de inventario.'],
+                'conciliacion': ['Conciliación de inventario', 'Consulta existencias, dotación y movimientos registrados.'],
+                'monitoreo': ['Monitoreo operativo', 'Revisa eventos, Storage y declaraciones de respaldo.'],
+                'catalogo': ['🏷️ Catálogo de Productos', 'Administra prendas, categorías, tallas y disponibilidad del catálogo.'],
                 'reportes': ['📦 Reporte Global de Entregas', 'Consulta y exporta las entregas realizadas en todas las sedes.']
             };
             document.getElementById('viewTitle').innerText = titleObj[viewName][0];
             document.getElementById('viewSubtitle').innerText = titleObj[viewName][1];
 
             if(viewName === 'home') cargarDatosHomeAdmin();
+            if(viewName === 'busqueda') buscarGlobal(true);
             if(viewName === 'sucursales') cargarSucursales();
             if(viewName === 'stock') {
+                cargarResumenEconomico();
                 if (document.getElementById('filtroSucursalesContainer').children.length === 0) {
                     cargarSucursalesParaFiltro();
                 } else {
@@ -1348,8 +1712,609 @@
             }
             if(viewName === 'facturas') { cargarCatalogoFacturas(); renderHistorialFacturas(); }
             if(viewName === 'distribucion') { cargarCatalogoDistribucion(); cargarSedesParaDistribucion(); cargarHistorialLotesDespachados(); }
-            if(viewName === 'anulaciones') cargarSolicitudesAnulacion();
+            if(viewName === 'anulaciones') { cargarSolicitudesAnulacion(); SgiCorreccionesFacturas.iniciar('admin', id_sucursal); }
+            if(viewName === 'ajustes') cargarAjustesAdmin(0);
+            if(viewName === 'conciliacion') { cargarConciliacion('/api/superadmin/conciliacion-inventario', 0); SgiConteosIniciales.iniciar('admin'); }
+            if(viewName === 'monitoreo') { cargarMonitoreo(); cargarColaCorreo(0); cargarColaSalidas(0); cargarComprobantesPendientes(0); }
+            if(viewName === 'catalogo') cargarProductosCatalogoAdmin();
             if(viewName === 'reportes') cargarReporteGlobal();
+        }
+
+        let correoColaOffset = 0;
+        let correoSalidasOffset = 0;
+        let comprobantesOffset = 0;
+        async function cargarComprobantesPendientes(offset) {
+            const body = document.getElementById('comprobantesPendientesBody');
+            const anterior = document.getElementById('comprobantesAnterior');
+            const siguiente = document.getElementById('comprobantesSiguiente');
+            body.replaceChildren();
+            anterior.disabled = true;
+            siguiente.disabled = true;
+            try {
+                const response = await fetch(`/api/superadmin/comprobantes-pendientes?offset=${offset}&limit=20`);
+                if (!response.ok) throw new Error('No se pudieron consultar comprobantes pendientes.');
+                const data = await response.json();
+                if (!data.disponible) {
+                    document.getElementById('comprobantesEstado').textContent = 'Reservas de comprobantes no disponibles.';
+                    return;
+                }
+                comprobantesOffset = offset;
+                document.getElementById('comprobantesEstado').textContent = 'Reservas pendientes de confirmar; consulta los registros antes de intervenir.';
+                for (const item of data.items) {
+                    const row = document.createElement('tr');
+                    for (const value of [item.clave, item.id_sucursal, new Date(item.fecha_creacion).toLocaleString()]) {
+                        const cell = document.createElement('td');
+                        cell.textContent = String(value);
+                        row.appendChild(cell);
+                    }
+                    body.appendChild(row);
+                }
+                if (!data.items.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 3;
+                    cell.textContent = 'No hay reservas pendientes en esta página.';
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                }
+                anterior.disabled = offset === 0;
+                siguiente.disabled = !data.has_more;
+            } catch (error) {
+                document.getElementById('comprobantesEstado').textContent = 'Estado de comprobantes no disponible.';
+                showToast(error.message, 'error');
+            }
+        }
+        function cambiarPaginaComprobantes(direccion) {
+            cargarComprobantesPendientes(Math.max(0, comprobantesOffset + direccion * 20));
+        }
+
+        async function cargarColaCorreo(offset) {
+            const body = document.getElementById('correoColaBody');
+            const anterior = document.getElementById('correoColaAnterior');
+            const siguiente = document.getElementById('correoColaSiguiente');
+            body.replaceChildren();
+            anterior.disabled = true;
+            siguiente.disabled = true;
+            try {
+                const response = await fetch(`/api/superadmin/correos-entregas?offset=${offset}&limit=20`);
+                if (!response.ok) throw new Error('No se pudo cargar la cola de correos.');
+                const data = await response.json();
+                if (!data.disponible) {
+                    document.getElementById('correoColaEstado').textContent = 'Monitoreo de la cola de correos desactivado.';
+                    return;
+                }
+                correoColaOffset = offset;
+                document.getElementById('correoColaEstado').textContent = data.captura_habilitada
+                    ? 'Captura de entregas habilitada. El envío requiere que funcione el procesador separado.'
+                    : 'Captura de entregas desactivada.';
+                for (const item of data.items) {
+                    const row = document.createElement('tr');
+                    for (const value of [item.id_entrega, item.destinatario_tipo, item.estado, item.intentos,
+                        new Date(item.fecha_actualizacion).toLocaleString()]) {
+                        const cell = document.createElement('td');
+                        cell.textContent = String(value);
+                        row.appendChild(cell);
+                    }
+                    const acciones = document.createElement('td');
+                    const opciones = item.estado === 'REVISION'
+                        ? [['MARCAR_ENVIADO', 'Marcar enviado'], ['DESCARTAR', 'Descartar'], ['REINTENTAR', 'Reintentar']]
+                        : item.estado === 'SIN_DESTINATARIO'
+                            ? [['CORREGIR_DESTINATARIO', 'Ingresar correo'], ['DESCARTAR', 'Descartar']]
+                            : [];
+                    for (const [accion, etiqueta] of opciones) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn-action';
+                        button.textContent = etiqueta;
+                        button.onclick = () => resolverCorreo(item, accion, button);
+                        acciones.appendChild(button);
+                    }
+                    row.appendChild(acciones);
+                    body.appendChild(row);
+                }
+                if (!data.items.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 6;
+                    cell.textContent = 'No hay correos pendientes en esta página.';
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                }
+                anterior.disabled = offset === 0;
+                siguiente.disabled = !data.has_more;
+            } catch (error) {
+                document.getElementById('correoColaEstado').textContent = 'Cola no disponible; comprueba la migración y el servicio.';
+                showToast(error.message || 'No se pudo cargar la cola de correos.', 'error');
+            }
+        }
+
+        function cambiarPaginaColaCorreo(direccion) {
+            cargarColaCorreo(Math.max(0, correoColaOffset + direccion * 20));
+        }
+
+        async function cargarColaSalidas(offset) {
+            const body = document.getElementById('correoSalidasBody');
+            const anterior = document.getElementById('correoSalidasAnterior');
+            const siguiente = document.getElementById('correoSalidasSiguiente');
+            body.replaceChildren();
+            anterior.disabled = true;
+            siguiente.disabled = true;
+            try {
+                const response = await fetch(`/api/superadmin/correos-salidas?offset=${offset}&limit=20`);
+                if (!response.ok) throw new Error('No se pudo cargar la cola de movimientos.');
+                const data = await response.json();
+                if (!data.disponible) {
+                    document.getElementById('correoSalidasEstado').textContent = 'Monitoreo de la cola de correos desactivado.';
+                    return;
+                }
+                correoSalidasOffset = offset;
+                document.getElementById('correoSalidasEstado').textContent = data.captura_habilitada
+                    ? 'Captura de mermas y devoluciones habilitada. El envío requiere el procesador separado.'
+                    : 'Captura de mermas y devoluciones desactivada.';
+                for (const item of data.items) {
+                    const row = document.createElement('tr');
+                    for (const value of [item.id_salida, item.destinatario_tipo, item.estado, item.intentos,
+                        new Date(item.fecha_actualizacion).toLocaleString()]) {
+                        const cell = document.createElement('td');
+                        cell.textContent = String(value);
+                        row.appendChild(cell);
+                    }
+                    const acciones = document.createElement('td');
+                    const opciones = item.estado === 'REVISION'
+                        ? [['MARCAR_ENVIADO', 'Marcar enviado'], ['DESCARTAR', 'Descartar'], ['REINTENTAR', 'Reintentar']]
+                        : item.estado === 'SIN_DESTINATARIO'
+                            ? [['CORREGIR_DESTINATARIO', 'Ingresar correo'], ['DESCARTAR', 'Descartar']]
+                            : [];
+                    for (const [accion, etiqueta] of opciones) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn-action';
+                        button.textContent = etiqueta;
+                        button.onclick = () => resolverCorreo(item, accion, button, 'salida');
+                        acciones.appendChild(button);
+                    }
+                    row.appendChild(acciones);
+                    body.appendChild(row);
+                }
+                if (!data.items.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 6;
+                    cell.textContent = 'No hay movimientos pendientes en esta página.';
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                }
+                anterior.disabled = offset === 0;
+                siguiente.disabled = !data.has_more;
+            } catch (error) {
+                document.getElementById('correoSalidasEstado').textContent = 'Cola de movimientos no disponible; comprueba la migración y el servicio.';
+                showToast(error.message || 'No se pudo cargar la cola de movimientos.', 'error');
+            }
+        }
+
+        function cambiarPaginaColaSalidas(direccion) {
+            cargarColaSalidas(Math.max(0, correoSalidasOffset + direccion * 20));
+        }
+
+        async function resolverCorreo(item, accion, button, tipo = 'entrega') {
+            let destinatario = null;
+            if (accion === 'CORREGIR_DESTINATARIO') {
+                destinatario = await appPrompt(
+                    'Ingresa la dirección para esta notificación. No modifica la ficha del colaborador o sucursal.',
+                    { title: 'Ingresar destinatario', placeholder: 'correo@ejemplo.com', confirmText: 'Continuar' }
+                );
+                if (destinatario === null) return;
+                destinatario = destinatario.trim();
+            }
+            const mensajes = {
+                MARCAR_ENVIADO: 'Confirma que verificaste que este correo sí fue enviado. No se enviará nuevamente.',
+                DESCARTAR: 'Se descartará esta notificación y no se enviará.',
+                REINTENTAR: 'Antes de continuar, detén todos los procesadores y comprueba que el correo no fue enviado. Al reactivar el procesador podría enviarse; existe riesgo de duplicado.',
+                CORREGIR_DESTINATARIO: 'Confirma la dirección y verifica que no haya recibido ya la notificación como otro destinatario. Podría enviarse al activar el procesador.'
+            };
+            const endpoint = tipo === 'salida' ? 'correos-salidas' : 'correos-entregas';
+            const referencia = tipo === 'salida' ? item.id_salida : item.id_entrega;
+            const nombre = tipo === 'salida' ? 'Movimiento' : 'Entrega';
+            if (!await appConfirm(mensajes[accion], { title: `${nombre} #${referencia}`, danger: true, confirmText: 'Confirmar' })) return;
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/superadmin/${endpoint}/${item.id}/resolver`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ version: item.version, accion, destinatario })
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'No se pudo resolver el correo.');
+                }
+                showToast('Resolución registrada.', 'success');
+                if (tipo === 'salida') await cargarColaSalidas(correoSalidasOffset);
+                else await cargarColaCorreo(correoColaOffset);
+            } catch (error) {
+                showToast(error.message || 'No se pudo confirmar la resolución. Actualiza la lista.', 'error');
+                button.disabled = false;
+            }
+        }
+
+        async function cargarMonitoreo() {
+            const body = document.getElementById('monitoreoEventos');
+            body.replaceChildren();
+            try {
+                const response = await fetch('/api/superadmin/monitoreo');
+                if (!response.ok) throw new Error('No se pudo cargar el monitoreo local.');
+                const data = await response.json();
+                document.getElementById('monitoreoRegistro').textContent = data.registro_incompleto
+                    ? 'Alerta: no se pudieron registrar algunos eventos en este proceso.'
+                    : 'Registro local disponible. Puede no incluir todos los intentos; consulta también los registros del servidor.';
+                document.getElementById('monitoreoStorage').textContent = data.storage.estado === 'lectura_disponible'
+                    ? 'Storage: listado del bucket disponible; no se probó escritura ni descarga.'
+                    : 'Alerta: no se pudo comprobar el listado del bucket de Storage.';
+                const respaldo = data.respaldo;
+                let texto = 'Respaldo de Storage: sin verificación manual registrada.';
+                if (respaldo.fecha_respaldo) {
+                    const fecha = new Date(respaldo.fecha_respaldo).toLocaleString();
+                    texto = respaldo.estado === 'atrasado'
+                        ? `Alerta: respaldo declarado del ${fecha} tiene 7 días o más.`
+                        : `Respaldo declarado del ${fecha}: dentro del plazo semanal.`;
+                }
+                document.getElementById('monitoreoRespaldo').textContent = texto;
+                const fallos = data.eventos_24h
+                    .filter(evento => evento.resultado === 'fallida')
+                    .reduce((total, evento) => total + evento.cantidad, 0);
+                document.getElementById('monitoreoFallos').textContent = fallos
+                    ? `Alerta: ${fallos} intento(s) de operaciones críticas fallaron en las últimas 24 horas.`
+                    : 'No hay fallos de operaciones críticas registrados en las últimas 24 horas.';
+                for (const evento of data.eventos_24h) {
+                    const row = document.createElement('tr');
+                    for (const value of [evento.operacion, evento.resultado, evento.cantidad]) {
+                        const cell = document.createElement('td');
+                        cell.textContent = String(value);
+                        row.appendChild(cell);
+                    }
+                    body.appendChild(row);
+                }
+                if (!data.eventos_24h.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 3;
+                    cell.textContent = 'Sin intentos registrados en esta instancia durante las últimas 24 horas.';
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                }
+            } catch (error) {
+                document.getElementById('monitoreoRegistro').textContent = 'No se pudo cargar el monitoreo.';
+                document.getElementById('monitoreoStorage').textContent = 'Estado de Storage desconocido.';
+                document.getElementById('monitoreoRespaldo').textContent = 'Estado del respaldo desconocido.';
+                document.getElementById('monitoreoFallos').textContent = 'Estado de las operaciones desconocido.';
+                showToast(error.message || 'No se pudo cargar el monitoreo.', 'error');
+            }
+        }
+
+        async function declararRespaldoVerificado() {
+            const input = document.getElementById('monitoreoFechaRespaldo');
+            if (!input.value || !Number.isFinite(new Date(input.value).getTime())) {
+                return showToast('Ingresa la fecha y hora de creación del respaldo.', 'error');
+            }
+            if (!await appConfirm('¿Confirmas que verificaste manualmente la integridad del respaldo de Storage de este proyecto? La aplicación no verifica el archivo.', { title: 'Declaración manual' })) return;
+            try {
+                const response = await fetch('/api/superadmin/monitoreo/respaldo-verificado', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fecha_respaldo: new Date(input.value).toISOString() })
+                });
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(typeof data.detail === 'string' ? data.detail : 'No se pudo registrar la declaración.');
+                }
+                input.value = '';
+                showToast('Declaración manual registrada.', 'success');
+                await cargarMonitoreo();
+            } catch (error) {
+                showToast(error.message || 'No se pudo registrar la declaración.', 'error');
+            }
+        }
+
+        let ajustesAdminOffset = 0;
+
+        async function cargarAjustesAdmin(offset) {
+            const body = document.getElementById('ajustesAdminBody');
+            body.replaceChildren();
+            try {
+                const response = await fetch(`/api/superadmin/ajustes-inventario?offset=${offset}&limit=20`);
+                if (!response.ok) throw new Error('No se pudieron cargar las solicitudes.');
+                const items = await response.json();
+                ajustesAdminOffset = offset;
+                for (const item of items) {
+                    const row = document.createElement('tr');
+                    const stock = item.inventario_stock;
+                    const values = [new Date(item.fecha_solicitud).toLocaleString(), item.sucursal_usuaria?.nombre_suc || `Sede ${item.id_sucursal}`,
+                        `${stock?.producto_catalogo?.nombre_item || 'Producto'} [${stock?.talla || ''}]`, item.cantidad_sistema,
+                        item.cantidad_contada, item.motivo, item.estado, item.observacion_resolucion || '—'];
+                    for (const value of values) {
+                        const cell = document.createElement('td');
+                        cell.textContent = String(value);
+                        row.appendChild(cell);
+                    }
+                    const actions = document.createElement('td');
+                    if (item.estado === 'PENDIENTE') {
+                        for (const [label, estado] of [['Aprobar', 'APROBADA'], ['Rechazar', 'RECHAZADA']]) {
+                            const button = document.createElement('button');
+                            button.className = 'btn-action';
+                            button.textContent = label;
+                            button.onclick = () => resolverAjusteAdmin(item.id_solicitud, estado, button);
+                            actions.appendChild(button);
+                        }
+                    }
+                    row.appendChild(actions);
+                    body.appendChild(row);
+                }
+                if (!items.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 9; cell.textContent = 'No hay solicitudes en esta página.';
+                    row.appendChild(cell); body.appendChild(row);
+                }
+                document.getElementById('ajustesAdminAnterior').disabled = offset === 0;
+                document.getElementById('ajustesAdminSiguiente').disabled = items.length < 20;
+            } catch (error) {
+                body.textContent = 'No se pudieron cargar las solicitudes.';
+                showToast(error.message || 'No se pudieron cargar las solicitudes.', 'error');
+            }
+        }
+
+        async function resolverAjusteAdmin(id, estado, button) {
+            const observacion = await appPrompt(`Observación para ${estado.toLowerCase()} el ajuste:`, { title: 'Resolver ajuste', placeholder: 'Observación opcional', confirmText: 'Resolver' });
+            if (observacion === null) return;
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/superadmin/ajustes-inventario/${id}/resolver`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado, observacion_resolucion: observacion })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'No se pudo resolver el ajuste.');
+                showToast('Solicitud resuelta.', 'success');
+                await cargarAjustesAdmin(ajustesAdminOffset);
+            } catch (error) {
+                showToast(error.message || 'No se pudo resolver el ajuste.', 'error');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function cambiarPaginaAjustesAdmin(direccion) {
+            cargarAjustesAdmin(Math.max(0, ajustesAdminOffset + direccion * 20));
+        }
+
+        let busquedaGlobalOffset = 0;
+        let busquedaGlobalHasMore = false;
+        let busquedaGlobalRequestId = 0;
+
+        async function buscarGlobal(reiniciar) {
+            const termino = document.getElementById('busquedaGlobalTermino').value.trim();
+            const tbody = document.getElementById('busquedaGlobalBody');
+            const info = document.getElementById('busquedaGlobalInfo');
+            if (reiniciar) busquedaGlobalOffset = 0;
+            if (termino.length < 2) {
+                busquedaGlobalRequestId++;
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Ingresa al menos 2 caracteres para comenzar.</td></tr>';
+                info.textContent = 'Sin búsqueda';
+                document.getElementById('busquedaGlobalAnterior').disabled = true;
+                document.getElementById('busquedaGlobalSiguiente').disabled = true;
+                return;
+            }
+
+            const requestId = ++busquedaGlobalRequestId;
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Buscando...</td></tr>';
+            try {
+                const parametros = new URLSearchParams({
+                    q: termino,
+                    tipo: document.getElementById('busquedaGlobalTipo').value,
+                    offset: String(busquedaGlobalOffset),
+                    limit: '20'
+                });
+                const respuesta = await fetch(`/api/busqueda-global?${parametros}`);
+                const datos = await respuesta.json();
+                if (requestId !== busquedaGlobalRequestId) return;
+                if (!respuesta.ok) throw new Error(datos.detail || 'No se pudo completar la búsqueda.');
+
+                tbody.replaceChildren();
+                for (const item of datos.items) {
+                    const fila = document.createElement('tr');
+                    for (const valor of [item.tipo, item.id, item.fecha ? new Date(item.fecha).toLocaleString() : '—', item.titulo, item.detalle, item.estado, item.sucursal]) {
+                        const celda = document.createElement('td');
+                        celda.textContent = valor || '—';
+                        fila.appendChild(celda);
+                    }
+                    tbody.appendChild(fila);
+                }
+                if (!datos.items.length) {
+                    const fila = document.createElement('tr');
+                    const celda = document.createElement('td');
+                    celda.colSpan = 7;
+                    celda.style.textAlign = 'center';
+                    celda.style.color = 'var(--text-muted)';
+                    celda.textContent = 'No se encontraron registros.';
+                    fila.appendChild(celda);
+                    tbody.appendChild(fila);
+                }
+
+                busquedaGlobalHasMore = datos.has_more;
+                info.textContent = datos.items.length
+                    ? `Mostrando ${busquedaGlobalOffset + 1}–${busquedaGlobalOffset + datos.items.length}`
+                    : 'Sin resultados';
+                document.getElementById('busquedaGlobalAnterior').disabled = busquedaGlobalOffset === 0;
+                document.getElementById('busquedaGlobalSiguiente').disabled = !busquedaGlobalHasMore;
+            } catch (error) {
+                if (requestId !== busquedaGlobalRequestId) return;
+                console.error('Error en búsqueda global:', error);
+                tbody.replaceChildren();
+                const fila = document.createElement('tr');
+                const celda = document.createElement('td');
+                celda.colSpan = 7;
+                celda.style.textAlign = 'center';
+                celda.textContent = `Error: ${error.message}`;
+                fila.appendChild(celda);
+                tbody.appendChild(fila);
+                info.textContent = 'Búsqueda fallida';
+            }
+        }
+
+        function cambiarPaginaBusqueda(direccion) {
+            const nuevoOffset = busquedaGlobalOffset + direccion * 20;
+            if (nuevoOffset < 0 || (direccion > 0 && !busquedaGlobalHasMore)) return;
+            busquedaGlobalOffset = nuevoOffset;
+            buscarGlobal(false);
+        }
+
+        function escaparHTMLCatalogo(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
+
+        async function cargarProductosCatalogoAdmin() {
+            const tbody = document.getElementById('catalogoProductosTableBody');
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Cargando catálogo...</td></tr>';
+            try {
+                const response = await fetch('/api/superadmin/productos-catalogo');
+                const data = await response.json();
+                if (!response.ok) throw new Error(formatApiError(data));
+                if (!Array.isArray(data)) throw new Error('El servidor devolvió un catálogo con formato inválido.');
+                productosCatalogoAdminCache = data;
+                renderizarProductosCatalogoAdmin();
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--danger);">No se pudo cargar el catálogo.</td></tr>';
+                showToast(error.message || 'No se pudo cargar el catálogo.', 'error');
+            }
+        }
+
+        function renderizarProductosCatalogoAdmin() {
+            const tbody = document.getElementById('catalogoProductosTableBody');
+            const categories = [...new Set(productosCatalogoAdminCache
+                .map(producto => String(producto.categoria || '').trim())
+                .filter(Boolean))];
+            document.getElementById('catalogoCategorias').innerHTML = categories
+                .map(category => `<option value="${escaparHTMLCatalogo(category)}"></option>`).join('');
+
+            if (productosCatalogoAdminCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">No hay productos registrados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = productosCatalogoAdminCache.map(producto => {
+                const id = Number(producto.id_producto);
+                const validId = Number.isSafeInteger(id) && id > 0;
+                const activo = producto.activo !== false;
+                const precio = Number(producto.precio_unitario);
+                const precioTexto = Number.isFinite(precio)
+                    ? `$ ${new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(precio)}`
+                    : '—';
+                const actionButtons = validId
+                    ? `<button type="button" class="btn-action btn-outline" data-catalogo-action="edit" data-id="${id}">Editar</button>
+                       <button type="button" class="btn-action ${activo ? 'btn-outline' : ''}" data-catalogo-action="toggle" data-id="${id}" data-activo="${!activo}">${activo ? 'Desactivar' : 'Reactivar'}</button>`
+                    : '—';
+                return `<tr>
+                    <td>${validId ? id : '—'}</td>
+                    <td>${escaparHTMLCatalogo(producto.nombre_item)}</td>
+                    <td>${escaparHTMLCatalogo(producto.categoria)}</td>
+                    <td>${escaparHTMLCatalogo(producto.tipo_prenda)}</td>
+                    <td>${escaparHTMLCatalogo(producto.talla)}</td>
+                    <td>${precioTexto}</td>
+                    <td>${producto.tiene_variacion_genero ? 'Sí' : 'No'}</td>
+                    <td>${activo ? 'Activo' : 'Inactivo'}</td>
+                    <td><div style="display:flex; gap:6px; flex-wrap:wrap;">${actionButtons}</div></td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('[data-catalogo-action]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const id = Number(button.dataset.id);
+                    if (button.dataset.catalogoAction === 'edit') {
+                        editarProductoCatalogo(id);
+                    } else {
+                        cambiarEstadoProductoCatalogo(id, button.dataset.activo === 'true');
+                    }
+                });
+            });
+        }
+
+        function editarProductoCatalogo(id) {
+            const producto = productosCatalogoAdminCache.find(item => Number(item.id_producto) === id);
+            if (!producto) {
+                showToast('No se encontró el producto seleccionado.', 'error');
+                return;
+            }
+            productoCatalogoEditandoId = id;
+            document.getElementById('catalogoProductoId').value = String(id);
+            document.getElementById('catalogoNombre').value = producto.nombre_item || '';
+            document.getElementById('catalogoCategoria').value = producto.categoria || '';
+            document.getElementById('catalogoTipo').value = producto.tipo_prenda || 'Superior';
+            document.getElementById('catalogoTalla').value = producto.talla || '';
+            document.getElementById('catalogoPrecio').value = producto.precio_unitario ?? '';
+            document.getElementById('catalogoVariacionGenero').checked = Boolean(producto.tiene_variacion_genero);
+            document.getElementById('catalogoFormTitle').textContent = `Editar prenda #${id}`;
+            document.getElementById('catalogoGuardarBtn').textContent = 'Guardar cambios';
+            document.getElementById('catalogoNombre').focus();
+        }
+
+        function limpiarProductoCatalogoForm() {
+            productoCatalogoEditandoId = null;
+            document.getElementById('productoCatalogoForm').reset();
+            document.getElementById('catalogoProductoId').value = '';
+            document.getElementById('catalogoFormTitle').textContent = 'Agregar prenda al catálogo';
+            document.getElementById('catalogoGuardarBtn').textContent = 'Guardar prenda';
+        }
+
+        document.getElementById('productoCatalogoForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('catalogoGuardarBtn');
+            const producto = {
+                nombre_item: document.getElementById('catalogoNombre').value.trim(),
+                categoria: document.getElementById('catalogoCategoria').value.trim(),
+                tipo_prenda: document.getElementById('catalogoTipo').value,
+                talla: document.getElementById('catalogoTalla').value.trim(),
+                precio_unitario: Number(document.getElementById('catalogoPrecio').value),
+                tiene_variacion_genero: document.getElementById('catalogoVariacionGenero').checked
+            };
+            const editando = productoCatalogoEditandoId !== null;
+            const url = editando
+                ? `/api/superadmin/productos-catalogo/${productoCatalogoEditandoId}`
+                : '/api/superadmin/productos-catalogo';
+            button.disabled = true;
+            try {
+                const response = await fetch(url, {
+                    method: editando ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(producto)
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(formatApiError(data));
+                showToast(editando ? 'Producto actualizado.' : 'Producto agregado al catálogo.', 'success');
+                limpiarProductoCatalogoForm();
+                await cargarProductosCatalogoAdmin();
+            } catch (error) {
+                showToast(error.message || 'No se pudo guardar el producto.', 'error');
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        async function cambiarEstadoProductoCatalogo(id, activo) {
+            const accion = activo ? 'reactivar' : 'desactivar';
+            if (!await appConfirm(`¿Confirmas ${accion} el producto #${id}? La baja lógica conserva su inventario e historial.`)) return;
+            try {
+                const response = await fetch(`/api/superadmin/productos-catalogo/${id}/estado`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ activo })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(formatApiError(data));
+                showToast(activo ? 'Producto reactivado.' : 'Producto desactivado.', 'success');
+                await cargarProductosCatalogoAdmin();
+            } catch (error) {
+                showToast(error.message || 'No se pudo cambiar el estado del producto.', 'error');
+            }
         }
 
         const themeToggle = document.getElementById('themeToggle');
@@ -1639,6 +2604,86 @@
             filtrarTablaStockSuper();
         }
 
+        let resumenEconomico = null;
+
+        function formatoMontoResumen(valor) {
+            const partes = valor.split('.');
+            return '$' + partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') +
+                (partes[1] && /[1-9]/.test(partes[1]) ? ',' + partes[1].replace(/0+$/, '') : '');
+        }
+
+        async function cargarResumenEconomico() {
+            const estado = document.getElementById('estadoResumenEconomico');
+            const tabla = document.getElementById('tablaResumenEconomico');
+            const actualizar = document.getElementById('btnActualizarResumenEconomico');
+            const descargar = document.getElementById('btnDescargarResumenEconomico');
+            if (actualizar.disabled) return;
+            actualizar.disabled = true;
+            descargar.disabled = true;
+            resumenEconomico = null;
+            tabla.replaceChildren();
+            estado.textContent = 'Cargando resumen...';
+            try {
+                const respuesta = await fetch('/api/superadmin/resumen-stock-facturas');
+                if (!respuesta.ok) throw new Error(`No se pudo cargar el resumen (HTTP ${respuesta.status}).`);
+                resumenEconomico = await respuesta.json();
+                for (const fila of [{ nombre: 'TOTAL', ...resumenEconomico.totales }, ...resumenEconomico.sucursales]) {
+                    const tr = document.createElement('tr');
+                    for (const valor of [fila.nombre, formatoMontoResumen(fila.valor_stock), fila.unidades_stock,
+                        formatoMontoResumen(fila.monto_facturas), fila.facturas_con_monto, fila.facturas_sin_monto,
+                        fila.facturas_anuladas, fila.precios_cero]) {
+                        const td = document.createElement('td');
+                        td.textContent = String(valor);
+                        tr.appendChild(td);
+                    }
+                    tabla.appendChild(tr);
+                }
+                const advertencias = [];
+                if (resumenEconomico.totales.facturas_sin_monto) advertencias.push('Hay facturas sin monto: el total conocido es parcial.');
+                if (resumenEconomico.totales.precios_cero) advertencias.push('Hay stock con precio $0; revisa el catálogo.');
+                if (resumenEconomico.stock_duplicados) advertencias.push('Hay registros de stock duplicados; la valoración puede ser incorrecta.');
+                estado.textContent = `Consultado: ${new Date(resumenEconomico.generado_en).toLocaleString('es-CL')}. ${advertencias.join(' ')}`;
+                descargar.disabled = false;
+            } catch (error) {
+                console.error('Error al cargar resumen económico:', error);
+                resumenEconomico = null;
+                tabla.replaceChildren();
+                estado.textContent = error.message || 'No se pudo cargar el resumen económico.';
+                showToast(estado.textContent, 'error');
+            } finally {
+                actualizar.disabled = false;
+            }
+        }
+
+        function descargarResumenEconomico() {
+            if (!resumenEconomico) return;
+            const celda = valor => {
+                let texto = String(valor);
+                if (/^[\s]*[=+\-@]/.test(texto)) texto = "'" + texto;
+                return `"${texto.replace(/"/g, '""')}"`;
+            };
+            const filas = [
+                ['Consultado (UTC)', resumenEconomico.generado_en],
+                ['Alcance', 'Todas las sucursales; stock disponible por precio actual del catálogo.'],
+                ['Advertencia', 'Monto impreso con IVA de facturas no anuladas; puede incluir otros conceptos. No representa pagos ni ganancias. Las lecturas no son simultáneas.'],
+                ['Advertencia', 'Facturas sin monto hacen parcial el total; precio $0 requiere revisión.'],
+                ['Registros de stock duplicados', resumenEconomico.stock_duplicados],
+                ['Sucursal', 'Valor stock estimado CLP', 'Unidades', 'Monto facturas conocido CLP', 'Facturas con monto', 'Facturas sin monto', 'Anuladas excluidas', 'Stock con precio 0'],
+                ...[{ nombre: 'TOTAL', ...resumenEconomico.totales }, ...resumenEconomico.sucursales].map(fila =>
+                    [fila.nombre, fila.valor_stock.replace('.', ','), fila.unidades_stock, fila.monto_facturas, fila.facturas_con_monto,
+                     fila.facturas_sin_monto, fila.facturas_anuladas, fila.precios_cero])
+            ];
+            const archivo = new Blob(['\ufeff', filas.map(fila => fila.map(celda).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+            const url = URL.createObjectURL(archivo);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = 'resumen-stock-facturas.csv';
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+
         // Cargar stock consolidado
         async function cargarStockConsolidadoSuper() {
             try {
@@ -1748,7 +2793,8 @@
             });
 
             if (datosAProcesar.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin registros en esta dimensión para las sucursales seleccionadas.</td></tr>';
+                const columnas = stockSuperDimension === 'inventario' ? 8 : 7;
+                tbody.innerHTML = `<tr><td colspan="${columnas}" style="text-align:center; color:var(--text-muted);">Sin registros en esta dimensión para las sucursales seleccionadas.</td></tr>`;
                 legendContainer.innerHTML = '<p style="text-align:center; font-size:0.85rem; color:var(--text-muted);">No hay datos disponibles</p>';
                 document.getElementById('valorTotalStockSuper').textContent = '$0';
                 document.getElementById('totalUnidadesStockSuper').textContent = '0 unidades';
@@ -1874,7 +2920,9 @@
                 // ==========================================
                 // DIMENSIÓN: INVENTARIO o MERMAS
                 // ==========================================
-                thHeaders.innerHTML = `<th>ID</th><th>Sucursal</th><th>Producto / Descripción</th><th>Talla</th><th>Cantidad</th><th>Valor Unit.</th><th>Valor Total</th>`;
+                thHeaders.innerHTML = stockSuperDimension === 'inventario'
+                    ? `<th>ID</th><th>Sucursal</th><th>Producto / Descripción</th><th>Talla</th><th>Cantidad</th><th>Umbral alerta</th><th>Valor Unit.</th><th>Valor Total</th>`
+                    : `<th>ID</th><th>Sucursal</th><th>Producto / Descripción</th><th>Talla</th><th>Cantidad</th><th>Valor Unit.</th><th>Valor Total</th>`;
                 
                 // Ordenar por valor total descendente
                 const datosOrdenados = [...datosAProcesar].sort((a, b) => {
@@ -1892,9 +2940,10 @@
                     if(search && !nombre_prenda.toLowerCase().includes(search) && !nombreSuc.toLowerCase().includes(search)) return;
 
                     let cantidadMostrada = (stockSuperDimension === 'inventario') ? (st.cantidad_disponible || 0) : (st.cantidad_merma || 0);
+                    const umbral = Number.isInteger(st.umbral_stock_bajo) ? st.umbral_stock_bajo : 3;
                     let valorLinea = cantidadMostrada * precio;
                     let badgeClass = (stockSuperDimension === 'inventario') ? 'active' : 'inactive';
-                    let estiloFilaCritica = (stockSuperDimension === 'inventario' && cantidadMostrada <= 3 && cantidadMostrada > 0) ? ' style="background-color: var(--danger-soft); border-left: 4px solid var(--danger);"' : ''; 
+                    let estiloFilaCritica = (stockSuperDimension === 'inventario' && cantidadMostrada <= umbral) ? ' style="background-color: var(--danger-soft); border-left: 4px solid var(--danger);"' : '';
 
                     if (cantidadMostrada > 0) {
                         totalValorGeneral += valorLinea;
@@ -1908,6 +2957,7 @@
                         <td>${nombre_prenda}</td>
                         <td><span class="badge ${badgeClass}">${st.talla || 'N/A'}</span></td>
                         <td><strong>${cantidadMostrada}</strong></td>
+                        ${stockSuperDimension === 'inventario' ? `<td><div style="display:flex; gap:4px; align-items:center;"><input type="number" min="0" max="1000000" value="${umbral}" aria-label="Umbral de alerta de ${nombre_prenda} talla ${st.talla || 'N/A'} en ${nombreSuc}" id="umbral-stock-super-${st.id_stock}" style="width:72px;"><button type="button" class="btn-action btn-outline" onclick="guardarUmbralAlertaStockSuper(${st.id_stock}, ${st.id_sucursal})" aria-label="Guardar umbral">Guardar</button></div></td>` : ''}
                         <td>$${precio.toLocaleString()}</td>
                         <td><strong style="color:var(--accent);">$${valorLinea.toLocaleString()}</strong></td>
                     </tr>`;
@@ -1950,6 +3000,32 @@
                     cutout: '55%'
                 }
             });
+        }
+
+        async function guardarUmbralAlertaStockSuper(idStock, idSucursal) {
+            const input = document.getElementById(`umbral-stock-super-${idStock}`);
+            const umbral = Number(input.value);
+            if (!Number.isInteger(umbral) || umbral < 0 || umbral > 1000000) {
+                showToast('El umbral debe ser un número entero entre 0 y 1.000.000.', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/superadmin/inventario/${idSucursal}/${idStock}/umbral-alerta`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ umbral_stock_bajo: umbral })
+                });
+                const resultado = await response.json();
+                if (!response.ok) throw new Error(resultado.detail || 'No se pudo guardar el umbral.');
+
+                const item = stockSuperCacheGlobal.find(stock => stock.id_stock === idStock);
+                if (item) item.umbral_stock_bajo = resultado.umbral_stock_bajo;
+                filtrarTablaStockSuper();
+                showToast('Umbral de alerta actualizado.', 'success');
+            } catch (error) {
+                showToast(error.message || 'Error al actualizar el umbral.', 'error');
+            }
         }
 
         // Función para construir leyenda del gráfico
@@ -2118,7 +3194,7 @@
                 const res = await fetch(endpointUrl, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ estado: dictamen, observacion_resolucion: obs, id_usuario_resuelve: id_usuario_admin, tipo_solicitud: "FACTURA" })
+                    body: JSON.stringify({ estado: dictamen, observacion_resolucion: obs })
                 });
 
                 if (res.ok) {
@@ -2256,6 +3332,12 @@
         // MÓDULO FACTURAS (BODEGA CENTRAL SUPERADMIN)
         // ==========================================
         async function cargarCatalogoFacturas() {
+            try {
+                await SgiFacturasCompletas.configurar();
+            } catch (error) {
+                showToast(error.message, 'error');
+                return;
+            }
             const res = await fetch('/api/sucursal/productos-catalogo');
             const data = await res.json();
             const datalist = document.getElementById('fac_productos_list');
@@ -2278,16 +3360,23 @@
             const cant = parseInt(document.getElementById('fac_cantidad').value);
             if(!cant || cant <= 0) return showToast('Ingresa una cantidad válida.', 'error');
 
+            let precio;
+            try { precio = SgiFacturasCompletas.precio(); }
+            catch (error) { return showToast(error.message, 'error'); }
+            if (precio !== null && (!Number.isSafeInteger(Number(document.getElementById('fac_cantidad').value))
+                    || Number(document.getElementById('fac_cantidad').value) !== cant)) return showToast('Ingresa una cantidad entera.', 'error');
             itemsFacturaTemporal.push({
                 id_producto: producto.id_producto,
                 nombre_txt: producto.nombre_item,
                 talla: producto.talla,
-                cantidad: cant
+                cantidad: cant,
+                precio_unitario: precio
             });
 
             refrescarTablaFacturas();
             document.getElementById('fac_combo_producto_input').value = '';
             document.getElementById('fac_cantidad').value = '';
+            document.getElementById('fac_precio_unitario').value = '';
             showToast(`${cant} unidad(es) de "${producto.nombre_item}" añadidas a la factura`, 'success');
         }
 
@@ -2295,8 +3384,9 @@
             const tbody = document.getElementById('facturaItemsBody');
             tbody.innerHTML = '';
             itemsFacturaTemporal.forEach(item => {
-                tbody.innerHTML += `<tr><td>#${item.id_producto}</td><td>${item.nombre_txt}</td><td><span class="badge active">${item.talla}</span></td><td><strong>${item.cantidad}</strong></td></tr>`;
+                tbody.innerHTML += `<tr><td>#${item.id_producto}</td><td>${item.nombre_txt}</td><td><span class="badge active">${item.talla}</span></td><td><strong>${item.cantidad}</strong></td><td>${item.precio_unitario === null ? '—' : '$' + item.precio_unitario.toLocaleString('es-CL')}</td></tr>`;
             });
+            SgiFacturasCompletas.actualizarTotal(itemsFacturaTemporal);
         }
 
         async function confirmarFacturaCompleta() {
@@ -2306,18 +3396,23 @@
             if(!correlativo || !rut_p || !nom_p || itemsFacturaTemporal.length === 0) return showToast('Por favor, rellene todas las celdas de cabecera y agregue ítems.', 'error');
             if(!id_sucursal || isNaN(parseInt(id_sucursal))) return showToast('Sesión inválida: no se detectó tu sede (id_suc). Vuelve a iniciar sesión.', 'error');
 
-            const payload = {
+            const base = {
                 correlativo_factura: parseInt(correlativo), rut_proveedor: rut_p, nombre_proveedor: nom_p,
-                id_sucursal: parseInt(id_sucursal), id_usuario_registra: id_usuario,
-                items: itemsFacturaTemporal.map(i => ({ id_producto: i.id_producto, talla: i.talla, cantidad: i.cantidad }))
+                id_sucursal: parseInt(id_sucursal)
             };
-            console.log('Payload factura (superadmin):', payload);
-
-            const res = await fetch('/api/sucursal/facturas', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            let preparada;
+            try { preparada = await SgiFacturasCompletas.preparar(base, itemsFacturaTemporal); }
+            catch (error) { return showToast(error.message, 'error'); }
+            let res;
+            try {
+                res = await fetch(preparada.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(preparada.payload)
+                });
+            } catch (error) {
+                return showToast('No se pudo confirmar la factura. Reintenta con los mismos datos.', 'error');
+            }
             if(res.ok) {
                 showToast('Factura indexada con éxito.', 'success');
                 itemsFacturaTemporal = [];
@@ -2327,6 +3422,7 @@
                 document.getElementById('fac_correlativo').value = '';
                 document.getElementById('fac_rut_prov').value = '';
                 document.getElementById('fac_nom_prov').value = '';
+                SgiFacturasCompletas.limpiar();
             } else {
                 const err = await res.json();
                 console.error('Error factura:', err);
@@ -2351,7 +3447,7 @@
             tbody.innerHTML = '';
 
             if (data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No hay facturas registradas.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">No hay facturas registradas.</td></tr>';
                 document.getElementById('paginationFacturasAdmin').style.display = 'none';
                 return;
             }
@@ -2361,15 +3457,131 @@
 
             for (let i = start; i < end; i++) {
                 const fac = data[i];
-                let articulos = fac.detalle_factura.map(d => `${d.producto_catalogo?.nombre_item || 'Item'} (${d.cantidad})`).join(', ');
+                let articulos = fac.detalle_factura.map(d => `${d.producto_catalogo?.nombre_item || 'Item'} (${d.cantidad})${d.precio_unitario == null ? '' : ' · $' + Number(d.precio_unitario).toLocaleString('es-CL') + ' c/u'}`).join(', ');
                 tbody.innerHTML += `<tr>
                     <td><strong>#${fac.correlativo_factura}</strong></td>
-                    <td>${fac.nombre_proveedor}</td>
-                    <td>${fac.rut_proveedor}</td>
+                    <td>${escaparHTMLCatalogo(fac.nombre_proveedor)}</td>
+                    <td>${escaparHTMLCatalogo(fac.rut_proveedor)}</td>
                     <td>${fac.fecha_ingreso.split('T')[0]}</td>
+                    <td>${fac.fecha_emision || '—'}</td>
                     <td style="font-size:0.8rem; color:var(--text-muted)">${articulos}</td>
+                    <td>${fac.total_impreso == null ? '—' : `Factura: $${Number(fac.total_impreso).toLocaleString('es-CL')}<br>Prendas: $${Number(fac.total_prendas).toLocaleString('es-CL')}`}</td>
+                    <td>${fac.comprobante_path ? `<button type="button" class="btn-action btn-outline" data-comprobante-factura="${fac.id_factura}">Descargar</button>` : '—'} ${fac.comprobante_original_distinto ? `<button type="button" class="btn-action btn-outline" data-comprobante-original="${fac.id_factura}">Original</button>` : ''}</td>
+                    <td><button type="button" class="btn-action btn-outline" data-auditoria-factura="${fac.id_factura}">Ver historial</button></td>
                 </tr>`;
             }
+
+            tbody.querySelectorAll('[data-auditoria-factura]').forEach(button => {
+                button.addEventListener('click', () => verAuditoriaFactura(Number(button.dataset.auditoriaFactura)));
+            });
+            tbody.querySelectorAll('[data-comprobante-factura]').forEach(button => {
+                button.addEventListener('click', () => SgiFacturasCompletas.descargar(Number(button.dataset.comprobanteFactura))
+                    .catch(error => showToast(error.message, 'error')));
+            });
+            tbody.querySelectorAll('[data-comprobante-original]').forEach(button => {
+                button.addEventListener('click', () => SgiFacturasCompletas.descargar(Number(button.dataset.comprobanteOriginal), true)
+                    .catch(error => showToast(error.message, 'error')));
+            });
+        }
+
+        function resumenEventoAuditoriaFactura(evento) {
+            const datos = evento.datos || {};
+            if (evento.accion === 'FACTURA_CREADA') {
+                return `Folio #${datos.correlativo_factura ?? '—'} · ${datos.nombre_proveedor || 'Proveedor no disponible'}`;
+            }
+            if (evento.accion === 'DETALLE_AGREGADO') {
+                const detalle = datos.detalle || {};
+                const nombre = datos.nombre_producto || `Producto #${detalle.id_producto ?? '—'}`;
+                return `${nombre} · talla ${detalle.talla || '—'} · ${detalle.cantidad ?? 0} unidad(es)`;
+            }
+            if (evento.accion === 'ANULACION_SOLICITADA') {
+                return `Solicitud #${datos.id_solicitud ?? '—'} · estado ${datos.estado || 'PENDIENTE'}`;
+            }
+            if (evento.accion === 'ANULACION_RESUELTA') {
+                const reversiones = Array.isArray(datos.reversiones) ? datos.reversiones : [];
+                const reverted = reversiones.reduce((total, item) => total + Number(item.cantidad_revertida || 0), 0);
+                const warnings = Array.isArray(datos.advertencias) ? datos.advertencias : [];
+                const summary = `Estado: ${datos.estado_anterior || 'PENDIENTE'} → ${datos.estado_nuevo || '—'}. Stock revertido: ${reverted} unidad(es).`;
+                return warnings.length ? `${summary} Advertencias: ${warnings.join(' ')}` : summary;
+            }
+            if (evento.accion === 'STOCK_REVERTIDO') {
+                return `Producto #${datos.id_producto ?? '—'} · talla ${datos.talla || '—'} · ${datos.cantidad_revertida ?? 0} unidad(es)`;
+            }
+            if (evento.accion === 'INSTANTANEA_HISTORICA') {
+                return `Instantánea inicial: ${(Array.isArray(datos.detalles) ? datos.detalles.length : 0)} detalle(s) y ${(Array.isArray(datos.solicitudes_anulacion) ? datos.solicitudes_anulacion.length : 0)} solicitud(es).`;
+            }
+            return 'Evento registrado.';
+        }
+
+        async function verAuditoriaFactura(idFactura) {
+            const overlay = document.getElementById('facturaAuditOverlay');
+            const body = document.getElementById('facturaAuditBody');
+            const factura = facturasHistorialCache.find(item => Number(item.id_factura) === idFactura);
+            document.getElementById('facturaAuditTitle').textContent =
+                `Auditoría de factura #${factura?.correlativo_factura ?? idFactura}`;
+            body.textContent = 'Cargando historial...';
+            overlay.style.display = 'flex';
+
+            try {
+                const response = await fetch(`/api/superadmin/facturas/${idFactura}/auditoria`);
+                const data = await response.json();
+                if (!response.ok) throw new Error(formatApiError(data));
+                if (!Array.isArray(data)) throw new Error('El servidor devolvió un historial con formato inválido.');
+                body.replaceChildren();
+                if (data.length === 0) {
+                    body.textContent = 'No hay eventos de auditoría para esta factura.';
+                    return;
+                }
+
+                const labels = {
+                    FACTURA_CREADA: 'Factura registrada',
+                    DETALLE_AGREGADO: 'Detalle registrado',
+                    ANULACION_SOLICITADA: 'Anulación solicitada',
+                    ANULACION_RESUELTA: 'Solicitud resuelta',
+                    STOCK_REVERTIDO: 'Stock revertido',
+                    INSTANTANEA_HISTORICA: 'Instantánea histórica'
+                };
+                data.forEach(evento => {
+                    const card = document.createElement('section');
+                    card.style.cssText = 'border:1px solid var(--border-soft); border-radius:10px; padding:12px;';
+                    const heading = document.createElement('strong');
+                    heading.textContent = labels[evento.accion] || String(evento.accion || 'Evento');
+                    const metadata = document.createElement('p');
+                    metadata.style.cssText = 'margin:6px 0; color:var(--text-secondary); font-size:0.85rem;';
+                    const parsedDate = evento.fecha_evento ? new Date(evento.fecha_evento) : null;
+                    const date = parsedDate && !Number.isNaN(parsedDate.getTime())
+                        ? parsedDate.toLocaleString('es-CL')
+                        : 'Fecha no disponible';
+                    metadata.textContent = `${date} · ${evento.actor || evento.id_usuario || 'Usuario no disponible'}`;
+                    card.append(heading, metadata);
+                    const summary = document.createElement('p');
+                    summary.style.margin = '6px 0';
+                    summary.textContent = resumenEventoAuditoriaFactura(evento);
+                    card.appendChild(summary);
+                    if (evento.motivo) {
+                        const reason = document.createElement('p');
+                        reason.style.margin = '6px 0';
+                        reason.textContent = `Motivo: ${evento.motivo}`;
+                        card.appendChild(reason);
+                    }
+                    const detailsDisclosure = document.createElement('details');
+                    const detailsSummary = document.createElement('summary');
+                    detailsSummary.textContent = 'Datos completos';
+                    const details = document.createElement('pre');
+                    details.style.cssText = 'white-space:pre-wrap; overflow-wrap:anywhere; font-size:0.8rem; margin:8px 0 0;';
+                    details.textContent = JSON.stringify(evento.datos || {}, null, 2);
+                    detailsDisclosure.append(detailsSummary, details);
+                    card.appendChild(detailsDisclosure);
+                    body.appendChild(card);
+                });
+            } catch (error) {
+                body.textContent = 'No se pudo cargar la auditoría.';
+                showToast(error.message || 'No se pudo cargar la auditoría.', 'error');
+            }
+        }
+
+        function cerrarAuditoriaFactura() {
+            document.getElementById('facturaAuditOverlay').style.display = 'none';
         }
 
         // ==========================================
@@ -2587,18 +3799,19 @@
                 document.getElementById('kpi-stock-global').innerText = stockTotal.toLocaleString();
 
                 const alertas = (Array.isArray(stockGlobal) ? stockGlobal : [])
-                    .filter(s => s.cantidad_disponible <= 3)
+                    .filter(s => s.cantidad_disponible <= (Number.isInteger(s.umbral_stock_bajo) ? s.umbral_stock_bajo : 3))
                     .sort((a, b) => a.cantidad_disponible - b.cantidad_disponible);
 
                 const tbody = document.getElementById('alertaStockGlobalBody');
                 if (alertas.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted)">No hay quiebres de stock en ninguna sede. Todo en orden.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted)">No hay quiebres de stock en ninguna sede. Todo en orden.</td></tr>';
                 } else {
                     tbody.innerHTML = alertas.map(s => `<tr>
                         <td>${s.sucursal_usuaria?.nombre_suc || 'Sede #' + s.id_sucursal}</td>
                         <td>${s.producto_catalogo?.nombre_item || 'Artículo #' + s.id_producto}</td>
                         <td><span class="badge active">${s.talla}</span></td>
                         <td><strong style="color:${s.cantidad_disponible === 0 ? 'var(--danger)' : '#B8860B'}">${s.cantidad_disponible}</strong></td>
+                        <td>${Number.isInteger(s.umbral_stock_bajo) ? s.umbral_stock_bajo : 3}</td>
                     </tr>`).join('');
                 }
             } catch (error) {
@@ -2611,5 +3824,10 @@
         verificarNotificacionesPendientes();
         setInterval(verificarNotificacionesPendientes, 15000);
     </script>
+    <script src="/static/facturas_completas.js"></script>
+    <script src="/static/correcciones_facturas.js"></script>
+    <script src="/static/conciliacion.js"></script>
+    <script src="/static/conteos_iniciales.js"></script>
+    <script src="/static/notificaciones.js"></script>
 </body>
 </html>

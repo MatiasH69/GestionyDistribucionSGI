@@ -1,9 +1,23 @@
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
-from supabase import create_client, Client
+from supabase import create_client, Client, ClientOptions
 from types import SimpleNamespace
 import httpx
+
+
+class RefreshError(Exception):
+    """
+    Error al renovar el access_token.
+    - kind='invalid'  → Supabase rechazó el token (expirado, revocado, malformado).
+    - kind='network'  → Error de red o timeout; el token puede seguir siendo válido.
+    """
+    def __init__(self, kind: str):
+        assert kind in ("invalid", "network"), f"kind desconocido: {kind!r}"
+        self.kind = kind
+        super().__init__(kind)
+
 
 # Construir la ruta absoluta hacia el archivo .env basado en la ubicación de este script
 BASE_DIR = Path(__file__).resolve().parent
@@ -28,7 +42,19 @@ class SupabaseManager:
         self._auth_key = auth_key
 
         # Crear e inicializar el cliente de Supabase (uso exclusivo: operaciones con service_role)
-        self.client: Client = create_client(url, key)
+        if sys.platform == "win32":
+            # HTTP/2 compartido produjo errores de lectura en Windows con consultas concurrentes.
+            transport = httpx.Client(
+                headers={"apikey": key, "Authorization": f"Bearer {key}"},
+                timeout=120,
+                follow_redirects=True,
+                http2=False,
+            )
+            self.client: Client = create_client(
+                url, key, options=ClientOptions(httpx_client=transport)
+            )
+        else:
+            self.client: Client = create_client(url, key)
 
     def login_user(self, email: str, password: str):
         """
@@ -119,3 +145,68 @@ class SupabaseManager:
         except Exception as e:
             print(f"❌ Error al consultar rol en BD: {e}")
             return None
+
+    def logout_supabase_session(self, access_token: str) -> bool:
+        """
+        Cierra la sesión del usuario en Supabase Auth mediante una llamada HTTP aislada.
+        Invalida el refresh token server-side. El access_token JWT ya emitido puede
+        seguir siendo válido hasta su expiración natural (Supabase no garantiza
+        revocación instantánea de JWTs).
+        Retorna True si Supabase respondió con éxito (200/204), False en caso contrario.
+        NUNCA registra el access_token en logs.
+        """
+        try:
+            resp = httpx.post(
+                f"{self._url}/auth/v1/logout",
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "apikey": self._auth_key,
+                    "Content-Type": "application/json",
+                },
+                timeout=10,
+            )
+            return resp.status_code in (200, 204)
+        except Exception:
+            return False
+
+    def refresh_supabase_token(self, refresh_token: str):
+        """
+        Renueva el access_token usando el refresh_token mediante una llamada HTTP aislada.
+        Retorna SimpleNamespace(access_token, refresh_token, expires_in) si es exitoso.
+        Levanta RefreshError('invalid') si Supabase rechaza el token (400/401/403).
+        Levanta RefreshError('network')  si hay timeout o error de red (el token puede
+        seguir siendo válido; el llamador debe tratar esto como error temporal).
+        NUNCA registra los tokens en logs.
+        """
+        try:
+            resp = httpx.post(
+                f"{self._url}/auth/v1/token?grant_type=refresh_token",
+                headers={"apikey": self._auth_key, "Content-Type": "application/json"},
+                json={"refresh_token": refresh_token},
+                timeout=10,
+            )
+        except httpx.RequestError as error:
+            raise RefreshError("network") from error
+
+        if resp.status_code in (400, 401, 403):
+            raise RefreshError("invalid")
+        if resp.status_code != 200:
+            raise RefreshError("network")
+
+        try:
+            body = resp.json()
+        except ValueError as error:
+            raise RefreshError("network") from error
+        if not isinstance(body, dict):
+            raise RefreshError("network")
+        access_token = body.get("access_token")
+        new_refresh = body.get("refresh_token")
+        expires_in = body.get("expires_in")
+        if not access_token or not new_refresh:
+            raise RefreshError("network")
+
+        return SimpleNamespace(
+            access_token=access_token,
+            refresh_token=new_refresh,
+            expires_in=expires_in,
+        )

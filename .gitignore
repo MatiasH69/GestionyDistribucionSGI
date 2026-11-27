@@ -3,6 +3,8 @@
 
 # Secretos - NUNCA subir esto a Git/GitHub
 .env
+.env.*
+!.env.example
 
 # Entorno virtual de Python (se regenera con: pip install -r requirements.txt)
 .venv/
@@ -13,10 +15,13 @@ __pycache__/
 
 # Logs de la app en producción
 logs/*.log
+logs/*.sqlite3
+logs/*.sqlite3-*
 
 # Archivos generados en tiempo de ejecución (no son código fuente)
 csv_generados/*.csv
 freblogs/
+backups/
 
 # Archivos temporales de Windows/editor
 *.tmp
