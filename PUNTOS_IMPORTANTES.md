@@ -43,6 +43,8 @@ Supabase Auth y PostgreSQL
 | `templates/superadmin.html` | Interfaz de administración global. |
 | `images/` | Logos e imágenes servidos por la aplicación. |
 | `requirements.txt` | Dependencias Python fijadas para instalar el entorno. |
+| `render.yaml` | Configuración del servicio web de Render: rama, instalación, inicio y variables requeridas. |
+| `.python-version` | Fija Python 3.13 en Render para usar la misma versión menor probada localmente. |
 | `.env` | Configuración local y secretos; está ignorado por Git y no debe subirse. |
 | `schema.sql` | Referencia del esquema; la documentación indica que no debe ejecutarse directamente. |
 | `migrations/` | SQL para crear/modificar tablas y políticas. Hay que confirmar el proyecto destino antes de ejecutar cualquier script. |
@@ -195,6 +197,15 @@ Las alertas de stock bajo permiten configurar un umbral por sucursal, producto y
 
 ## 10. Publicar cambios en la página de Render
 
+La configuración como código está en `render.yaml`. Define un servicio Python para `main`, instala `requirements.txt`, inicia `main:app` con Uvicorn en el puerto asignado por Render y usa `/` como comprobación de salud. `.python-version` mantiene el servicio en Python 3.13.
+
+Para crear o sincronizar el servicio:
+
+1. En Render, crea un Blueprint seleccionando el repositorio `MatiasH69/GestionyDistribucionPT-demo` y la rama `main`, o sincroniza el Blueprint existente con ese repositorio.
+2. Al crear el servicio, proporciona `SUPABASE_URL`, `SUPABASE_KEY` y `SUPABASE_SERVICE_ROLE_KEY` como variables privadas. No pongas sus valores en `render.yaml` ni en Git.
+3. Espera el deploy y comprueba la URL del servicio, el estado del health check y los logs. Si ya existe un servicio, confirma que sincronizar el Blueprint no cree un servicio duplicado.
+4. Aplica por separado las migraciones SQL que falten en el proyecto Supabase correcto; Render no las ejecuta.
+
 El flujo habitual es:
 
 1. Editar el código y probarlo localmente.
@@ -205,7 +216,7 @@ El flujo habitual es:
 
 Un commit guarda cambios en el computador; el push los sube a GitHub. Render solo los publicará automáticamente si está conectado al repositorio/rama correctos y el auto-deploy está activo. Los cambios de esquema de Supabase son un proceso aparte: subir código no aplica migraciones.
 
-Al preparar esta guía, el repositorio local estaba limpio y sincronizado con `origin/main`, que apunta al fork personal `MatiasH69/GestionyDistribucionPT`; el último commit era `31fcb24`. La guía nueva todavía debe guardarse y subirse como cualquier otro cambio. El estado actual del servicio de Render no se comprobó desde aquí.
+Que el commit esté en GitHub no confirma que Render esté conectado a este repositorio ni que el despliegue haya terminado. Comprueba el servicio y sus logs en el panel de Render.
 
 ## 11. Limitaciones relevantes para una demo
 
